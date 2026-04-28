@@ -1,0 +1,981 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MindScope — Tes Kognitif Komprehensif</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=DM+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" rel="stylesheet">
+<style>
+:root{
+  --bg:#090909;--surface:rgba(255,255,255,.03);--border:rgba(255,255,255,.07);
+  --text:#fafafa;--text2:#a3a3a3;--text3:#525252;
+  --amber:#f59e0b;--teal:#14b8a6;--orange:#f97316;--pink:#ec4899;
+  --green:#22c55e;--red:#ef4444;
+  --font-display:'Space Grotesk',sans-serif;--font-body:'DM Sans',sans-serif;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{font-family:var(--font-body);background:var(--bg);color:var(--text);min-height:100vh;overflow-x:hidden;line-height:1.6}
+/* === Background === */
+.bg-orb{position:fixed;border-radius:50%;filter:blur(120px);pointer-events:none;z-index:0;opacity:.5}
+.bg-orb-1{width:500px;height:500px;background:rgba(245,158,11,.1);top:-10%;left:-10%;animation:orbFloat 25s ease-in-out infinite alternate}
+.bg-orb-2{width:400px;height:400px;background:rgba(20,184,166,.08);bottom:-5%;right:-5%;animation:orbFloat 20s ease-in-out infinite alternate-reverse}
+.bg-orb-3{width:350px;height:350px;background:rgba(236,72,153,.06);top:40%;right:20%;animation:orbFloat 30s ease-in-out infinite alternate}
+@keyframes orbFloat{0%{transform:translate(0,0)}50%{transform:translate(40px,-30px)}100%{transform:translate(-20px,40px)}}
+/* === Layout === */
+#app{position:relative;z-index:1;max-width:720px;margin:0 auto;padding:24px 16px;min-height:100vh;display:flex;flex-direction:column;justify-content:center}
+.view{display:none;animation:fadeUp .4s ease both}
+.view.active{display:block}
+@keyframes fadeUp{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:translateY(0)}}
+/* === Typography === */
+h1{font-family:var(--font-display);font-weight:700;letter-spacing:-.03em}
+h2{font-family:var(--font-display);font-weight:600;letter-spacing:-.02em}
+h3{font-family:var(--font-display);font-weight:500}
+p{color:var(--text2)}
+/* === Cards === */
+.card{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:24px;transition:all .3s ease}
+.card:hover{border-color:rgba(255,255,255,.12);transform:translateY(-2px)}
+/* === Buttons === */
+.btn{display:inline-flex;align-items:center;gap:8px;padding:12px 28px;border-radius:12px;border:none;font-family:var(--font-body);font-size:15px;font-weight:600;cursor:pointer;transition:all .2s ease;outline:none}
+.btn:focus-visible{box-shadow:0 0 0 3px rgba(245,158,11,.4)}
+.btn-primary{background:var(--amber);color:#000}
+.btn-primary:hover{background:#d97706;transform:translateY(-1px)}
+.btn-ghost{background:transparent;color:var(--text2);border:1px solid var(--border)}
+.btn-ghost:hover{background:rgba(255,255,255,.05);color:var(--text)}
+.btn:disabled{opacity:.4;cursor:not-allowed;transform:none!important}
+/* === Home === */
+.home-title{font-size:clamp(2rem,5vw,3rem);margin-bottom:4px}
+.home-sub{font-size:15px;color:var(--text2);margin-bottom:36px}
+.test-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:28px}
+.test-card{cursor:pointer;position:relative;overflow:hidden}
+.test-card::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;border-radius:16px 16px 0 0}
+.test-card[data-test="kognitif"]::before{background:var(--amber)}
+.test-card[data-test="fokus"]::before{background:var(--teal)}
+.test-card[data-test="problem"]::before{background:var(--orange)}
+.test-card[data-test="ei"]::before{background:var(--pink)}
+.test-card .icon-wrap{width:44px;height:44px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:18px;margin-bottom:14px}
+.test-card[data-test="kognitif"] .icon-wrap{background:rgba(245,158,11,.12);color:var(--amber)}
+.test-card[data-test="fokus"] .icon-wrap{background:rgba(20,184,166,.12);color:var(--teal)}
+.test-card[data-test="problem"] .icon-wrap{background:rgba(249,115,22,.12);color:var(--orange)}
+.test-card[data-test="ei"] .icon-wrap{background:rgba(236,72,153,.12);color:var(--pink)}
+.test-card h3{font-size:15px;margin-bottom:4px}
+.test-card p{font-size:12.5px;color:var(--text3);line-height:1.5}
+.test-card .badge{position:absolute;top:14px;right:14px;font-size:10px;padding:2px 8px;border-radius:6px;font-weight:600}
+.badge-done{background:rgba(34,197,94,.15);color:var(--green)}
+/* === Test View === */
+.test-header{display:flex;align-items:center;gap:12px;margin-bottom:8px}
+.test-header .back-btn{width:36px;height:36px;border-radius:10px;border:1px solid var(--border);background:transparent;color:var(--text2);cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:14px;transition:all .2s}
+.test-header .back-btn:hover{background:rgba(255,255,255,.05);color:var(--text)}
+.progress-wrap{flex:1;height:6px;background:rgba(255,255,255,.06);border-radius:3px;overflow:hidden}
+.progress-bar{height:100%;border-radius:3px;transition:width .4s ease;background:var(--amber)}
+.test-meta{display:flex;justify-content:space-between;align-items:center;margin-bottom:24px;font-size:12px;color:var(--text3)}
+.timer-display{font-family:var(--font-display);font-weight:600;font-size:14px;color:var(--amber);display:none;align-items:center;gap:6px}
+.timer-display.active{display:flex}
+.test-body{min-height:340px}
+.test-footer{display:flex;justify-content:space-between;align-items:center;margin-top:28px;padding-top:20px;border-top:1px solid var(--border)}
+/* === Choice Question === */
+.q-text{font-family:var(--font-display);font-size:17px;font-weight:500;margin-bottom:20px;line-height:1.6;white-space:pre-line}
+.options{display:flex;flex-direction:column;gap:10px}
+.opt-btn{display:flex;align-items:center;gap:14px;padding:14px 18px;border-radius:12px;border:1px solid var(--border);background:var(--surface);cursor:pointer;transition:all .2s;text-align:left;font-size:14px;color:var(--text);font-family:var(--font-body);width:100%}
+.opt-btn:hover:not(:disabled){border-color:rgba(255,255,255,.15);background:rgba(255,255,255,.04)}
+.opt-btn .opt-label{width:28px;height:28px;border-radius:8px;border:1px solid var(--border);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:600;flex-shrink:0;transition:all .2s;font-family:var(--font-display)}
+.opt-btn.selected{border-color:var(--amber);background:rgba(245,158,11,.06)}
+.opt-btn.selected .opt-label{background:var(--amber);color:#000;border-color:var(--amber)}
+.opt-btn.correct{border-color:var(--green);background:rgba(34,197,94,.08)}
+.opt-btn.correct .opt-label{background:var(--green);color:#000;border-color:var(--green)}
+.opt-btn.wrong{border-color:var(--red);background:rgba(239,68,68,.08)}
+.opt-btn.wrong .opt-label{background:var(--red);color:#fff;border-color:var(--red)}
+.opt-btn:disabled{cursor:default;opacity:.7}
+.opt-btn.correct:disabled,.opt-btn.wrong:disabled{opacity:1}
+.explanation{margin-top:14px;padding:12px 16px;border-radius:10px;background:rgba(245,158,11,.06);border:1px solid rgba(245,158,11,.12);font-size:13px;color:var(--text2);display:none;animation:fadeUp .3s ease}
+.explanation.show{display:block}
+/* === Memory Test === */
+.memory-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:10px;margin:16px 0}
+.memory-item{display:flex;flex-direction:column;align-items:center;gap:6px;padding:14px 8px;border-radius:12px;background:var(--surface);border:1px solid var(--border);transition:all .2s}
+.memory-item .emoji{font-size:28px}
+.memory-item .word{font-size:13px;font-weight:500}
+.memory-item.selectable{cursor:pointer}
+.memory-item.selectable:hover{border-color:rgba(255,255,255,.15)}
+.memory-item.picked{border-color:var(--amber);background:rgba(245,158,11,.08);box-shadow:0 0 20px rgba(245,158,11,.1)}
+.memory-countdown{text-align:center;font-family:var(--font-display);font-size:48px;font-weight:700;color:var(--amber);margin:20px 0}
+.memory-subtitle{text-align:center;font-size:14px;color:var(--text2);margin-bottom:8px}
+.memory-selection-info{text-align:center;font-size:13px;color:var(--text3);margin-top:12px}
+/* === Stroop === */
+.stroop-area{display:flex;flex-direction:column;align-items:center;gap:24px;margin:20px 0}
+.stroop-word{font-family:var(--font-display);font-size:clamp(36px,8vw,56px);font-weight:700;line-height:1}
+.stroop-btns{display:grid;grid-template-columns:1fr 1fr;gap:10px;width:100%;max-width:320px}
+.stroop-btn{padding:14px;border-radius:12px;border:2px solid transparent;font-size:14px;font-weight:600;cursor:pointer;transition:all .15s;font-family:var(--font-body);color:#000}
+.stroop-btn:hover{transform:scale(1.04)}
+.stroop-btn:active{transform:scale(.97)}
+.stroop-round-info{font-size:13px;color:var(--text3)}
+.stroop-feedback{font-size:15px;font-weight:600;min-height:24px;transition:all .2s}
+/* === Reaction === */
+.reaction-area{display:flex;flex-direction:column;align-items:center;gap:16px;margin:20px 0}
+.reaction-box{width:100%;max-width:400px;height:200px;border-radius:16px;display:flex;align-items:center;justify-content:center;font-family:var(--font-display);font-size:20px;font-weight:600;cursor:pointer;transition:background .15s;user-select:none;border:2px solid var(--border)}
+.reaction-box.waiting{background:rgba(239,68,68,.12);color:var(--red);border-color:rgba(239,68,68,.2)}
+.reaction-box.ready{background:rgba(34,197,94,.15);color:var(--green);border-color:rgba(34,197,94,.3);cursor:pointer}
+.reaction-box.idle{background:var(--surface);color:var(--text2);cursor:pointer}
+.reaction-box.early{background:rgba(239,68,68,.15);color:var(--red);border-color:rgba(239,68,68,.25)}
+.reaction-info{font-size:13px;color:var(--text3);text-align:center}
+.reaction-times{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:8px}
+.reaction-time-tag{padding:4px 10px;border-radius:8px;background:var(--surface);border:1px solid var(--border);font-size:12px;font-family:var(--font-display);font-weight:500}
+/* === Click Test === */
+.click-area{margin:16px 0}
+.click-container{width:100%;height:280px;border-radius:16px;border:1px solid var(--border);background:var(--surface);position:relative;overflow:hidden;cursor:crosshair}
+.click-target{position:absolute;width:46px;height:46px;border-radius:50%;background:var(--teal);box-shadow:0 0 20px rgba(20,184,166,.4);cursor:pointer;transition:transform .1s;display:flex;align-items:center;justify-content:center;animation:targetPop .2s ease}
+.click-target:active{transform:scale(.85)}
+@keyframes targetPop{from{transform:scale(0);opacity:0}to{transform:scale(1);opacity:1}}
+.click-stats{display:flex;justify-content:center;gap:32px;margin-top:14px;font-size:14px}
+.click-stats span{color:var(--text3)}
+.click-stats strong{color:var(--text);font-family:var(--font-display)}
+/* === Instructions === */
+.instr-icon{width:64px;height:64px;border-radius:18px;display:flex;align-items:center;justify-content:center;font-size:26px;margin:0 auto 20px}
+.instr-title{text-align:center;font-size:22px;margin-bottom:8px}
+.instr-desc{text-align:center;font-size:14px;color:var(--text2);margin-bottom:24px}
+.instr-list{list-style:none;display:flex;flex-direction:column;gap:10px;margin-bottom:28px}
+.instr-list li{display:flex;align-items:center;gap:10px;font-size:14px;color:var(--text2)}
+.instr-list li i{color:var(--text3);width:18px;text-align:center}
+.instr-start{display:flex;justify-content:center}
+/* === Results === */
+.result-wrap{text-align:center}
+.result-circle{width:160px;height:160px;margin:0 auto 20px;position:relative}
+.result-circle svg{transform:rotate(-90deg)}
+.result-circle .score-text{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.result-circle .score-num{font-family:var(--font-display);font-size:40px;font-weight:700;line-height:1}
+.result-circle .score-label{font-size:12px;color:var(--text3);margin-top:4px}
+.result-grade{font-family:var(--font-display);font-size:20px;font-weight:600;margin-bottom:4px}
+.result-grade-text{font-size:13px;color:var(--text2);margin-bottom:24px}
+.breakdown{display:flex;flex-direction:column;gap:8px;margin-bottom:28px;text-align:left}
+.bd-row{display:flex;align-items:center;gap:12px;font-size:13px}
+.bd-row .bd-label{width:110px;color:var(--text2);flex-shrink:0}
+.bd-row .bd-bar-wrap{flex:1;height:8px;background:rgba(255,255,255,.06);border-radius:4px;overflow:hidden}
+.bd-row .bd-bar{height:100%;border-radius:4px;transition:width .8s ease}
+.bd-row .bd-val{width:40px;text-align:right;font-family:var(--font-display);font-weight:600;font-size:12px}
+.result-actions{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+/* === Dashboard === */
+.dash-title{text-align:center;font-size:26px;margin-bottom:4px}
+.dash-sub{text-align:center;font-size:14px;color:var(--text2);margin-bottom:28px}
+.dash-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:28px}
+.dash-card{padding:18px;border-radius:14px;background:var(--surface);border:1px solid var(--border);text-align:center}
+.dash-card .dc-score{font-family:var(--font-display);font-size:28px;font-weight:700;margin:6px 0 2px}
+.dash-card .dc-label{font-size:12px;color:var(--text3)}
+.dash-card .dc-bar{height:4px;border-radius:2px;margin-top:10px;background:rgba(255,255,255,.06);overflow:hidden}
+.dash-card .dc-bar-fill{height:100%;border-radius:2px;transition:width 1s ease}
+.radar-wrap{display:flex;justify-content:center;margin-bottom:24px}
+.radar-wrap canvas{max-width:100%}
+.dash-assessment{padding:18px;border-radius:14px;background:var(--surface);border:1px solid var(--border);font-size:14px;color:var(--text2);line-height:1.7;margin-bottom:24px}
+.dash-assessment strong{color:var(--text)}
+.dash-actions{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+/* === Responsive === */
+@media(max-width:500px){
+  .test-grid{grid-template-columns:1fr}
+  .dash-grid{grid-template-columns:1fr}
+  .stroop-btns{grid-template-columns:1fr 1fr}
+  .result-actions,.dash-actions{flex-direction:column}
+  .result-actions .btn,.dash-actions .btn{width:100%;justify-content:center}
+}
+/* === Reduced motion === */
+@media(prefers-reduced-motion:reduce){
+  *{animation-duration:.01ms!important;transition-duration:.01ms!important}
+}
+</style>
+</head>
+<body>
+<div class="bg-orb bg-orb-1"></div>
+<div class="bg-orb bg-orb-2"></div>
+<div class="bg-orb bg-orb-3"></div>
+
+<div id="app">
+  <!-- Home -->
+  <div id="view-home" class="view active"></div>
+  <!-- Test -->
+  <div id="view-test" class="view"></div>
+  <!-- Result -->
+  <div id="view-result" class="view"></div>
+  <!-- Dashboard -->
+  <div id="view-dashboard" class="view"></div>
+</div>
+
+<script>
+/* ============================== DATA ============================== */
+const TESTS = {
+  kognitif: {
+    name: 'Tes Kognitif', icon: 'fa-brain', color: '#f59e0b',
+    desc: 'Memori, pola, logika, dan ketelitian',
+    count: 4, time: '3 menit',
+    details: ['1 soal memori jangka pendek','1 soal pengenalan pola','1 soal logika silogisme','1 soal ketelitian'],
+    questions: [
+      {
+        type:'memory', instruction:'Hafalkan 7 pasangan berikut dalam 8 detik', duration:8,
+        items:[
+          {id:0,emoji:'🌙',word:'Bulan'},{id:1,emoji:'🔑',word:'Kunci'},{id:2,emoji:'🌊',word:'Laut'},
+          {id:3,emoji:'🎵',word:'Musik'},{id:4,emoji:'🕯️',word:'Lilin'},{id:5,emoji:'🦋',word:'Kupu'},
+          {id:6,emoji:'🏔️',word:'Gunung'}
+        ],
+        distractors:[
+          {id:7,emoji:'☀️',word:'Matahari'},{id:8,emoji:'📖',word:'Buku'},{id:9,emoji:'🔥',word:'Api'},
+          {id:10,emoji:'🎸',word:'Gitar'},{id:11,emoji:'💡',word:'Lampu'},{id:12,emoji:'🐦',word:'Burung'},
+          {id:13,emoji:'🌸',word:'Bunga'}
+        ],
+        correctIds:[0,1,2,3,4,5,6]
+      },
+      {
+        type:'choice', category:'Pola',
+        question:'Angka berikutnya dari deret:\n3, 7, 15, 31, ...?',
+        options:['47','55','63','62'], correct:2,
+        explanation:'Pola: ×2 + 1 → 31×2+1 = 63'
+      },
+      {
+        type:'choice', category:'Logika',
+        question:'Semua guru adalah pendidik. Semua pendidik adalah pembelajar seumur hidup.\n\nApakah semua guru pasti pembelajar seumur hidup?',
+        options:['Ya, pasti','Tidak pasti','Tidak bisa ditentukan','Tergantung konteks'], correct:0,
+        explanation:'Silogisme: Jika A ⊆ B dan B ⊆ C, maka A ⊆ C'
+      },
+      {
+        type:'choice', category:'Ketelitian',
+        question:'Berapa jumlah huruf vokal (A, I, U, E, O) dalam kalimat berikut?\n\n"Pagi ini aku pergi ke sekolah dengan membawa buku baru"',
+        options:['15','17','18','20'], correct:2,
+        explanation:'a(5) + i(4) + u(3) + e(4) + o(2) = 18 huruf vokal'
+      }
+    ]
+  },
+  fokus: {
+    name: 'Tes Fokus', icon: 'fa-crosshairs', color: '#14b8a6',
+    desc: 'Stroop, reaksi, dan akurasi',
+    count: 3, time: '2 menit',
+    details: ['5 ronde tes Stroop','5 ronde waktu reaksi','Tes akurasi klik 15 detik'],
+    questions: [
+      { type:'stroop' },
+      { type:'reaction' },
+      { type:'click' }
+    ]
+  },
+  problem: {
+    name: 'Problem Solving', icon: 'fa-puzzle-piece', color: '#f97316',
+    desc: 'Matematika, deret, dan pemikiran lateral',
+    count: 4, time: '4 menit',
+    details: ['1 soal matematika logis','1 soal deret Fibonacci','1 soal pemikiran lateral','1 soal logika kondisional'],
+    questions: [
+      {
+        type:'choice', category:'Matematika',
+        question:'Jika 3 pekerja menyelesaikan sebuah proyek dalam 12 hari, berapa hari yang dibutuhkan 6 pekerja untuk proyek yang sama (asumsi kemampuan sama)?',
+        options:['3 hari','4 hari','6 hari','8 hari'], correct:2,
+        explanation:'3 pekerja × 12 hari = 36 unit kerja. 36 ÷ 6 pekerja = 6 hari'
+      },
+      {
+        type:'choice', category:'Deret',
+        question:'Angka berikutnya dalam deret Fibonacci:\n1, 1, 2, 3, 5, 8, ...?',
+        options:['11','12','13','15'], correct:2,
+        explanation:'Fibonacci: setiap angka = jumlah dua angka sebelumnya. 5 + 8 = 13'
+      },
+      {
+        type:'choice', category:'Lateral',
+        question:'Seorang pria masuk ke bar dan memesan segelas air. Bartender tiba-tiba menodongkan pistol ke arahnya. Pria itu berkata "Terima kasih" lalu pergi dengan senang.\n\nMengapa?',
+        options:['Pria itu sedang dicari polisi','Pria itu memiliki cegukan, dan kaget membuat cegukannya hilang','Bartender itu teman lama yang bercanda','Pria itu sedang membuat konten prank'], correct:1,
+        explanation:'Pemikiran lateral: cegukan sering hilang karena kaget. Pistol hanya cara bartender memberi "kaget therapy".'
+      },
+      {
+        type:'choice', category:'Logika',
+        question:'Jika hujan maka saya membawa payung. Saya tidak membawa payung hari ini.\n\nKesimpulan yang benar adalah?',
+        options:['Pasti hujan hari ini','Pasti tidak hujan hari ini','Tidak bisa disimpulkan pasti','Saya tidak pernah membawa payung'], correct:1,
+        explanation:'Modus Tollens: P→Q, ¬Q, maka ¬P. Jika hujan→payung, tidak ada payung→tidak hujan.'
+      }
+    ]
+  },
+  ei: {
+    name: 'Kecerdasan Emosional', icon: 'fa-heart-pulse', color: '#ec4899',
+    desc: 'Empati, regulasi, dan kesadaran sosial',
+    count: 4, time: '3 menit',
+    details: ['1 soal pengenalan emosi','1 soal empati','1 soal regulasi emosi','1 soal kesadaran sosial'],
+    questions: [
+      {
+        type:'ei', category:'Pengenalan Emosi',
+        question:'Teman dekatmu tiba-tiba menjadi sangat pendiam dan menarik diri dari pergaulan. Respon pertama yang paling adaptif?',
+        options:['Mengabaikan, mungkin dia cuma mau sendiri','Menanyakan langsung "Kenapa sih kamu jadi aneh?"','Mendekati dengan lembut, menanyakan apakah ada yang bisa dibantu','Mencari tahu dari teman lain dulu biar tidak salah ngomong'], 
+        scores:[0,1,3,2]
+      },
+      {
+        type:'ei', category:'Empati',
+        question:'Rekan kerjamu mendapat promosi yang kamu rasa seharusnya milikmu. Bagaimana respon paling emosional-nya cerdas?',
+        options:['Marah dan tunjukkan ketidakpuasan di depan semua orang','Diam-diam membenci dan menjauhi rekan kerjamu','Mengucapkan selamat dengan tulus, lalu mengevaluasi diri sendiri untuk perbaikan','Kecewa tapi tetap profesional, lalu bicara 4 mata dengan atasan untuk feedback'],
+        scores:[0,0,3,2]
+      },
+      {
+        type:'ei', category:'Regulasi Emosi',
+        question:'Dalam rapat yang tegang, seseorang mengkritik idemu dengan nada keras di depan semua orang. Apa yang paling bijak?',
+        options:['Membela diri dengan nada keras juga','Menunggu rapat selesai, lalu mendiskusikan secara privat','Menyampaikan keberatan langsung di rapat dengan nada tenang','Diam saja dan memutuskan tidak pernah berbagi ide lagi'],
+        scores:[0,3,2,0]
+      },
+      {
+        type:'ei', category:'Kesadaran Sosial',
+        question:'Dalam diskusi kelompok, satu anggota tidak pernah bicara. Tindakan terbaik?',
+        options:['Mengabaikan, mungkin dia memang tidak punya pendapat','Menyebut namanya dan memintanya berpendapat langsung di depan semua orang','Mendekati secara privat sebelum diskusi, menanyakan pandangannya, dan membantu menyampaikannya','Mengirim pesan privat agar dia tidak merasa terpojok'],
+        scores:[0,1,3,2]
+      }
+    ]
+  }
+};
+
+const STROOP_ROUNDS = [
+  {word:'MERAH', color:'#3b82f6', correct:'Biru'},
+  {word:'HIJAU', color:'#ef4444', correct:'Merah'},
+  {word:'KUNING', color:'#22c55e', correct:'Hijau'},
+  {word:'BIRU', color:'#eab308', correct:'Kuning'},
+  {word:'HIJAU', color:'#3b82f6', correct:'Biru'}
+];
+const STROOP_COLORS = [
+  {name:'Merah',bg:'#ef4444'},{name:'Biru',bg:'#3b82f6'},
+  {name:'Hijau',bg:'#22c55e'},{name:'Kuning',bg:'#eab308'}
+];
+
+/* ============================== STATE ============================== */
+const S = {
+  view:'home', testId:null, qIdx:0, answers:{},
+  scores:{}, answered:false,
+  memPhase:'memorize', memSel:[],
+  stroopRound:0, stroopScore:0,
+  reactRound:0, reactTimes:[], reactState:'idle', reactTimeout:null,
+  clickScore:0, clickInterval:null, clickTimeLeft:15,
+  memTimeout:null, stroopTimeout:null
+};
+
+/* ============================== UTILS ============================== */
+function shuffle(a){const b=[...a];for(let i=b.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[b[i],b[j]]=[b[j],b[i]]}return b}
+function $(id){return document.getElementById(id)}
+function showView(id){
+  document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
+  $(id).classList.add('active');
+  S.view=id;
+}
+
+/* ============================== CLEANUP ============================== */
+function cleanup(){
+  clearTimeout(S.memTimeout); clearTimeout(S.stroopTimeout); clearTimeout(S.reactTimeout);
+  clearInterval(S.clickInterval);
+  S.memTimeout=S.stroopTimeout=S.reactTimeout=S.clickInterval=null;
+}
+
+/* ============================== HOME ============================== */
+function renderHome(){
+  const doneCount = Object.keys(S.scores).length;
+  let html = `
+    <h1 class="home-title">MindScope</h1>
+    <p class="home-sub">Tes kognitif komprehensif untuk mengukur berbagai aspek kecerdasan dan ketajaman mentalmu.</p>
+    <div class="test-grid">`;
+  for(const[id,t] of Object.entries(TESTS)){
+    const done = S.scores[id] !== undefined;
+    html += `
+      <div class="card test-card" data-test="${id}" onclick="startTest('${id}')" tabindex="0" role="button" aria-label="Mulai ${t.name}">
+        ${done?'<span class="badge badge-done"><i class="fa-solid fa-check"></i> Selesai</span>':''}
+        <div class="icon-wrap"><i class="fa-solid ${t.icon}"></i></div>
+        <h3>${t.name}</h3>
+        <p>${t.desc}</p>
+      </div>`;
+  }
+  html += `</div>`;
+  if(doneCount >= 2){
+    html += `<div style="text-align:center"><button class="btn btn-primary" onclick="renderDashboard()"><i class="fa-solid fa-chart-radar"></i> Lihat Hasil Keseluruhan</button></div>`;
+  } else if(doneCount > 0){
+    html += `<p style="text-align:center;font-size:13px;color:var(--text3)">Selesaikan minimal 2 tes untuk melihat profil keseluruhan (${doneCount}/4)</p>`;
+  }
+  $('view-home').innerHTML = html;
+}
+
+/* ============================== TEST FLOW ============================== */
+function startTest(id){
+  cleanup();
+  S.testId=id; S.qIdx=0; S.answers={}; S.answered=false;
+  S.memPhase='memorize'; S.memSel=[];
+  S.stroopRound=0; S.stroopScore=0;
+  S.reactRound=0; S.reactTimes=[]; S.reactState='idle';
+  S.clickScore=0; S.clickTimeLeft=15;
+  renderInstructions();
+  showView('view-test');
+}
+
+function renderInstructions(){
+  const t=TESTS[S.testId];
+  let html=`
+    <div class="test-header"><button class="back-btn" onclick="goHome()" aria-label="Kembali"><i class="fa-solid fa-arrow-left"></i></button><div class="progress-wrap"><div class="progress-bar" style="width:0%;background:${t.color}"></div></div></div>
+    <div class="card" style="margin-top:20px">
+      <div class="instr-icon" style="background:${t.color}15;color:${t.color}"><i class="fa-solid ${t.icon}"></i></div>
+      <h2 class="instr-title">${t.name}</h2>
+      <p class="instr-desc">${t.desc}</p>
+      <ul class="instr-list">${t.details.map(d=>`<li><i class="fa-solid fa-circle" style="font-size:5px"></i>${d}</li>`).join('')}</ul>
+      <div class="instr-start"><button class="btn btn-primary" onclick="beginTest()" style="background:${t.color}">Mulai Tes</button></div>
+    </div>`;
+  $('view-test').innerHTML=html;
+}
+
+function beginTest(){ S.qIdx=0; renderQuestion(); }
+
+function renderQuestion(){
+  cleanup();
+  const t=TESTS[S.testId];
+  const qs=t.questions;
+  const q=qs[S.qIdx];
+  const total=qs.length;
+  const pct=((S.qIdx)/total*100).toFixed(0);
+  S.answered=false;
+
+  let header=`
+    <div class="test-header">
+      <button class="back-btn" onclick="goHome()" aria-label="Kembali"><i class="fa-solid fa-arrow-left"></i></button>
+      <div class="progress-wrap"><div class="progress-bar" style="width:${pct}%;background:${t.color}"></div></div>
+    </div>
+    <div class="test-meta">
+      <span>${t.name} — Soal ${S.qIdx+1}/${total}</span>
+      <div class="timer-display" id="timer-display"><i class="fa-solid fa-clock"></i><span id="timer-val">0</span></div>
+    </div>`;
+
+  let body='', footer='';
+
+  switch(q.type){
+    case 'memory': body=renderMemory(q); break;
+    case 'choice': body=renderChoice(q,false); footer=renderNav(false); break;
+    case 'stroop': body=renderStroop(); break;
+    case 'reaction': body=renderReaction(); break;
+    case 'click': body=renderClick(); break;
+    case 'ei': body=renderChoice(q,true); footer=renderNav(true); break;
+  }
+
+  $('view-test').innerHTML=header+`<div class="test-body">${body}</div>`+footer;
+  // Post-render hooks
+  if(q.type==='memory') startMemoryPhase(q);
+  if(q.type==='stroop') setTimeout(()=>startStroopRound(),600);
+}
+
+/* ============================== NAV ============================== */
+function renderNav(isEI){
+  const t=TESTS[S.testId]; const total=t.questions.length; const isLast=S.qIdx>=total-1;
+  return `<div class="test-footer">
+    <button class="btn btn-ghost" onclick="prevQ()" ${S.qIdx===0?'disabled':''}><i class="fa-solid fa-arrow-left"></i> Sebelumnya</button>
+    <button class="btn btn-primary" id="next-btn" onclick="${isLast?'finishTest()':'nextQ()'}" disabled style="background:${t.color}">${isLast?'Lihat Hasil':'Selanjutnya'} <i class="fa-solid fa-arrow-right"></i></button>
+  </div>`;
+}
+function enableNext(){const b=$('next-btn');if(b)b.disabled=false;}
+function nextQ(){S.qIdx++;renderQuestion();}
+function prevQ(){if(S.qIdx>0){S.qIdx--;renderQuestion();}}
+function goHome(){cleanup();renderHome();showView('view-home');}
+
+/* ============================== CHOICE ============================== */
+function renderChoice(q,isEI){
+  const key=`${S.testId}-${S.qIdx}`;
+  const saved=S.answers[key];
+  const labels='ABCD';
+  let html=`<div class="q-text">${q.question}</div><div class="options">`;
+  q.options.forEach((opt,i)=>{
+    let cls='opt-btn';
+    if(saved!==undefined){
+      cls+=' selected';
+      if(!isEI){
+        if(i===q.correct) cls+=' correct';
+        else if(i===saved) cls+=' wrong';
+      }
+    }
+    html+=`<button class="${cls}" ${saved!==undefined?'disabled':''} onclick="selectChoice(${i},${isEI})"><span class="opt-label">${labels[i]}</span><span>${opt}</span></button>`;
+  });
+  html+=`</div>`;
+  if(!isEI && saved!==undefined){
+    html+=`<div class="explanation show"><i class="fa-solid fa-lightbulb" style="color:var(--amber);margin-right:6px"></i>${q.explanation}</div>`;
+  }
+  if(saved!==undefined) setTimeout(enableNext,50);
+  return html;
+}
+
+function selectChoice(idx,isEI){
+  if(S.answered)return;
+  S.answered=true;
+  const key=`${S.testId}-${S.qIdx}`;
+  S.answers[key]=idx;
+  // Re-render untuk menunjukkan feedback
+  const q=TESTS[S.testId].questions[S.qIdx];
+  const body=document.querySelector('.test-body');
+  body.innerHTML=renderChoice(q,isEI);
+  if(!isEI) enableNext(); else enableNext();
+}
+
+/* ============================== MEMORY ============================== */
+function renderMemory(q){
+  if(S.memPhase==='memorize'){
+    return `<div class="memory-subtitle">Hafalkan pasangan berikut:</div>
+      <div class="memory-grid">${q.items.map(it=>`<div class="memory-item"><span class="emoji">${it.emoji}</span><span class="word">${it.word}</span></div>`).join('')}</div>
+      <div class="memory-countdown" id="mem-countdown">8</div>`;
+  } else {
+    const all=shuffle([...q.items,...q.distractors]);
+    return `<div class="memory-subtitle">Pilih 7 pasangan yang kamu hafal:</div>
+      <div class="memory-grid">${all.map(it=>`<div class="memory-item selectable ${S.memSel.includes(it.id)?'picked':''}" data-id="${it.id}" onclick="toggleMem(${it.id})"><span class="emoji">${it.emoji}</span><span class="word">${it.word}</span></div>`).join('')}</div>
+      <div class="memory-selection-info">${S.memSel.length}/7 terpilih</div>
+      <div style="text-align:center;margin-top:16px"><button class="btn btn-primary" onclick="submitMemory()" ${S.memSel.length!==7?'disabled':''} style="background:var(--amber)">Kirim Jawaban</button></div>`;
+  }
+}
+
+function startMemoryPhase(q){
+  let t=q.duration;
+  const el=$('mem-countdown');
+  S.memTimeout=setInterval(()=>{
+    t--;
+    if(el)el.textContent=t;
+    if(t<=0){
+      clearInterval(S.memTimeout);
+      S.memPhase='recall';
+      renderQuestion();
+    }
+  },1000);
+}
+
+function toggleMem(id){
+  const idx=S.memSel.indexOf(id);
+  if(idx>=0)S.memSel.splice(idx,1);
+  else if(S.memSel.length<7)S.memSel.push(id);
+  // Re-render recall phase
+  document.querySelector('.test-body').innerHTML=renderMemory(TESTS[S.testId].questions[S.qIdx]);
+}
+
+function submitMemory(){
+  const q=TESTS[S.testId].questions[S.qIdx];
+  let correct=0;
+  q.correctIds.forEach(id=>{if(S.memSel.includes(id))correct++;});
+  S.answers[`${S.testId}-${S.qIdx}`]=correct;
+  S.answered=true;
+  // Langsung ke soal berikutnya atau selesai
+  const total=TESTS[S.testId].questions.length;
+  if(S.qIdx>=total-1) finishTest();
+  else { S.qIdx++; renderQuestion(); }
+}
+
+/* ============================== STROOP ============================== */
+function renderStroop(){
+  return `<div class="stroop-area">
+    <div class="stroop-round-info" id="stroop-info">Ronde 1/5</div>
+    <div class="stroop-word" id="stroop-word" style="color:#fff">Siap...</div>
+    <div class="stroop-btns" id="stroop-btns">${STROOP_COLORS.map(c=>`<button class="stroop-btn" style="background:${c.bg}" onclick="answerStroop('${c.name}')">${c.name}</button>`).join('')}</div>
+    <div class="stroop-feedback" id="stroop-fb"></div>
+  </div>`;
+}
+
+function startStroopRound(){
+  if(S.stroopRound>=5){
+    S.answers[`${S.testId}-${S.qIdx}`]=S.stroopScore;
+    S.answered=true;
+    const total=TESTS[S.testId].questions.length;
+    if(S.qIdx>=total-1) finishTest();
+    else { S.qIdx++; renderQuestion(); }
+    return;
+  }
+  const r=STROOP_ROUNDS[S.stroopRound];
+  const info=$('stroop-info');
+  const word=$('stroop-word');
+  const fb=$('stroop-fb');
+  if(info)info.textContent=`Ronde ${S.stroopRound+1}/5`;
+  if(word){word.textContent=r.word;word.style.color=r.color;}
+  if(fb)fb.textContent='';
+}
+
+function answerStroop(color){
+  const r=STROOP_ROUNDS[S.stroopRound];
+  const fb=$('stroop-fb');
+  if(color===r.correct){
+    S.stroopScore++;
+    if(fb){fb.textContent='Benar!';fb.style.color='var(--green)';}
+  } else {
+    if(fb){fb.textContent=`Salah. Jawaban: ${r.correct}`;fb.style.color='var(--red)';}
+  }
+  S.stroopRound++;
+  S.stroopTimeout=setTimeout(()=>startStroopRound(),800);
+}
+
+/* ============================== REACTION ============================== */
+function renderReaction(){
+  return `<div class="reaction-area">
+    <div class="reaction-box idle" id="react-box" onclick="handleReact()">Klik untuk mulai</div>
+    <div class="reaction-info" id="react-info">Uji waktu reaksimu — klik secepat mungkin saat kotak berwarna hijau</div>
+    <div class="reaction-times" id="react-times"></div>
+  </div>`;
+}
+
+function handleReact(){
+  const box=$('react-box'); const info=$('react-info');
+  if(!box)return;
+
+  if(S.reactState==='idle'){
+    // Mulai ronde baru
+    S.reactState='waiting';
+    box.className='reaction-box waiting';
+    box.textContent='Tunggu warna hijau...';
+    const delay=2000+Math.random()*3000;
+    S.reactTimeout=setTimeout(()=>{
+      S.reactState='ready';
+      box.className='reaction-box ready';
+      box.textContent='KLIK SEKARANG!';
+      S.reactStart=performance.now();
+    },delay);
+  } else if(S.reactState==='waiting'){
+    // Terlalu cepat
+    clearTimeout(S.reactTimeout);
+    S.reactState='early';
+    box.className='reaction-box early';
+    box.textContent='Terlalu cepat! Klik untuk coba lagi.';
+    if(info)info.textContent='Jangan klik sebelum kotak berubah hijau!';
+  } else if(S.reactState==='early'){
+    // Retry
+    S.reactState='idle';
+    box.className='reaction-box idle';
+    box.textContent='Klik untuk mulai';
+    if(info)info.textContent='Uji waktu reaksimu — klik secepat mungkin saat kotak berwarna hijau';
+  } else if(S.reactState==='ready'){
+    // Berhasil
+    const time=Math.round(performance.now()-S.reactStart);
+    S.reactTimes.push(time);
+    S.reactState='idle';
+    const tags=$('react-times');
+    if(tags) tags.innerHTML=S.reactTimes.map(t=>`<span class="reaction-time-tag">${t}ms</span>`).join('');
+    if(S.reactTimes.length<5){
+      box.className='reaction-box idle';
+      box.textContent='Klik untuk ronde berikutnya';
+      if(info)info.textContent=`Ronde ${S.reactTimes.length}/5 selesai`;
+    } else {
+      // Selesai
+      const avg=Math.round(S.reactTimes.reduce((a,b)=>a+b,0)/S.reactTimes.length);
+      box.className='reaction-box idle';
+      box.style.pointerEvents='none';
+      box.textContent=`Rata-rata: ${avg}ms`;
+      if(info)info.textContent='Semua ronde selesai!';
+      S.answers[`${S.testId}-${S.qIdx}`]=avg;
+      S.answered=true;
+      setTimeout(()=>{
+        const total=TESTS[S.testId].questions.length;
+        if(S.qIdx>=total-1) finishTest();
+        else { S.qIdx++; renderQuestion(); }
+      },1200);
+    }
+  }
+}
+
+/* ============================== CLICK TEST ============================== */
+function renderClick(){
+  return `<div class="click-area">
+    <div style="text-align:center;margin-bottom:12px;font-size:14px;color:var(--text2)">Klik lingkaran yang muncul secepat mungkin!</div>
+    <div class="click-container" id="click-container"></div>
+    <div class="click-stats">
+      <span>Skor: <strong id="click-score-val">0</strong></span>
+      <span>Sisa: <strong id="click-time-val">15</strong> detik</span>
+    </div>
+  </div>`;
+}
+
+function startClickTest(){
+  const container=$('click-container');
+  if(!container)return;
+  spawnTarget();
+  S.clickInterval=setInterval(()=>{
+    S.clickTimeLeft--;
+    const tv=$('click-time-val');
+    if(tv)tv.textContent=S.clickTimeLeft;
+    if(S.clickTimeLeft<=0){
+      clearInterval(S.clickInterval);
+      container.style.pointerEvents='none';
+      S.answers[`${S.testId}-${S.qIdx}`]=S.clickScore;
+      S.answered=true;
+      setTimeout(()=>{
+        const total=TESTS[S.testId].questions.length;
+        if(S.qIdx>=total-1) finishTest();
+        else { S.qIdx++; renderQuestion(); }
+      },800);
+    }
+  },1000);
+}
+
+function spawnTarget(){
+  const container=$('click-container');
+  if(!container)return;
+  container.innerHTML='';
+  const rect=container.getBoundingClientRect();
+  const size=46;
+  const pad=10;
+  const x=pad+Math.random()*(rect.width-size-pad*2);
+  const y=pad+Math.random()*(rect.height-size-pad*2);
+  const el=document.createElement('div');
+  el.className='click-target';
+  el.style.left=x+'px'; el.style.top=y+'px';
+  el.onclick=(e)=>{
+    e.stopPropagation();
+    S.clickScore++;
+    const sv=$('click-score-val');
+    if(sv)sv.textContent=S.clickScore;
+    spawnTarget();
+  };
+  container.appendChild(el);
+}
+
+// Override renderQuestion untuk click test agar memulai setelah render
+const _origRenderQ=renderQuestion;
+renderQuestion=function(){
+  _origRenderQ();
+  const q=TESTS[S.testId].questions[S.qIdx];
+  if(q&&q.type==='click') setTimeout(startClickTest,400);
+};
+
+/* ============================== SCORING ============================== */
+function finishTest(){
+  cleanup();
+  const t=TESTS[S.testId];
+  const score=calcScore(S.testId);
+  S.scores[S.testId]=score;
+  renderResult(score);
+  showView('view-result');
+}
+
+function calcScore(id){
+  const qs=TESTS[id].questions;
+  if(id==='kognitif'){
+    // Q0: memory (0-7), Q1-Q3: choice (0 atau 1 masing-masing)
+    const mem=S.answers[`${id}-0`]||0;
+    const memPct=mem/7;
+    let choiceCorrect=0;
+    for(let i=1;i<qs.length;i++){
+      if(S.answers[`${id}-${i}`]===qs[i].correct) choiceCorrect++;
+    }
+    const choicePct=choiceCorrect/(qs.length-1);
+    return {total:Math.round((memPct*0.4+choicePct*0.6)*100), breakdown:{Memori:Math.round(memPct*100),Pola:qs[1]?(S.answers[`${id}-1`]===qs[1].correct?100:0):0,Logika:qs[2]?(S.answers[`${id}-2`]===qs[2].correct?100:0):0,Ketelitian:qs[3]?(S.answers[`${id}-3`]===qs[3].correct?100:0):0}};
+  }
+  if(id==='fokus'){
+    const stroop=(S.answers[`${id}-0`]||0)/5;
+    const reactAvg=S.answers[`${id}-1`]||999;
+    let reactPct=0;
+    if(reactAvg<250) reactPct=100;
+    else if(reactAvg<350) reactPct=80;
+    else if(reactAvg<500) reactPct=60;
+    else if(reactAvg<700) reactPct=40;
+    else reactPct=20;
+    const clicks=S.answers[`${id}-2`]||0;
+    let clickPct=0;
+    if(clicks>=15) clickPct=100;
+    else if(clicks>=12) clickPct=80;
+    else if(clicks>=9) clickPct=60;
+    else if(clicks>=6) clickPct=40;
+    else clickPct=20;
+    return {total:Math.round((stroop*0.35+reactPct/100*0.35+clickPct/100*0.3)*100), breakdown:{Stroop:Math.round(stroop*100),Reaksi:reactPct,Akurasi:clickPct}};
+  }
+  if(id==='problem'){
+    let correct=0;
+    qs.forEach((q,i)=>{
+      if(S.answers[`${id}-${i}`]===q.correct) correct++;
+    });
+    const pct=Math.round(correct/qs.length*100);
+    const bd={};
+    qs.forEach((q,i)=>{bd[q.category]=S.answers[`${id}-${i}`]===q.correct?100:0;});
+    return {total:pct, breakdown:bd};
+  }
+  if(id==='ei'){
+    let totalScore=0; let maxScore=0;
+    const bd={};
+    qs.forEach((q,i)=>{
+      const idx=S.answers[`${id}-${i}`];
+      const sc=idx!==undefined?q.scores[idx]:0;
+      totalScore+=sc; maxScore+=3;
+      bd[q.category]=Math.round(sc/3*100);
+    });
+    return {total:Math.round(totalScore/maxScore*100), breakdown:bd};
+  }
+  return {total:0,breakdown:{}};
+}
+
+function getGrade(pct){
+  if(pct>=90) return {label:'Luar Biasa',text:'Performa kognitifmu berada di level tertinggi. Kamu menunjukkan kemampuan luar biasa.',color:'var(--green)'};
+  if(pct>=75) return {label:'Sangat Baik',text:'Kemampuan kognitifmu di atas rata-rata. Beberapa area sudah sangat kuat.',color:'var(--teal)'};
+  if(pct>=55) return {label:'Baik',text:'Kemampuan kognitifmu berada di level menengah-atas. Masih ada ruang untuk berkembang.',color:'var(--amber)'};
+  if(pct>=35) return {label:'Cukup',text:'Ada beberapa area yang perlu diperkuat. Latihan rutin akan sangat membantu.',color:'var(--orange)'};
+  return {label:'Perlu Latihan',text:'Jangan menyerah! Kecerdasan bisa dikembangkan dengan latihan yang konsisten.',color:'var(--red)'};
+}
+
+/* ============================== RESULT ============================== */
+function renderResult(score){
+  const t=TESTS[S.testId];
+  const g=getGrade(score.total);
+  const circumference=2*Math.PI*68;
+  const offset=circumference-(score.total/100)*circumference;
+
+  let bdHtml='';
+  for(const[label,val] of Object.entries(score.breakdown)){
+    bdHtml+=`<div class="bd-row"><span class="bd-label">${label}</span><div class="bd-bar-wrap"><div class="bd-bar" style="width:${val}%;background:${t.color}"></div></div><span class="bd-val" style="color:${t.color}">${val}%</span></div>`;
+  }
+
+  $('view-result').innerHTML=`
+    <div class="result-wrap card" style="padding:32px 24px">
+      <h2 style="margin-bottom:20px">${t.name}</h2>
+      <div class="result-circle">
+        <svg width="160" height="160"><circle cx="80" cy="80" r="68" fill="none" stroke="rgba(255,255,255,.06)" stroke-width="8"/><circle cx="80" cy="80" r="68" fill="none" stroke="${t.color}" stroke-width="8" stroke-linecap="round" stroke-dasharray="${circumference}" stroke-dashoffset="${circumference}" id="result-arc"/></svg>
+        <div class="score-text"><span class="score-num" id="result-num" style="color:${t.color}">0</span><span class="score-label">dari 100</span></div>
+      </div>
+      <div class="result-grade" style="color:${g.color}">${g.label}</div>
+      <div class="result-grade-text">${g.text}</div>
+      <div class="breakdown">${bdHtml}</div>
+      <div class="result-actions">
+        <button class="btn btn-ghost" onclick="startTest('${S.testId}')"><i class="fa-solid fa-rotate-right"></i> Ulangi</button>
+        <button class="btn btn-ghost" onclick="goHome()"><i class="fa-solid fa-house"></i> Beranda</button>
+        ${Object.keys(S.scores).length>=2?`<button class="btn btn-primary" onclick="renderDashboard()" style="background:${t.color}"><i class="fa-solid fa-chart-radar"></i> Dashboard</button>`:''}
+      </div>
+    </div>`;
+
+  // Animasi lingkaran dan angka
+  setTimeout(()=>{
+    const arc=$('result-arc');
+    if(arc) arc.style.transition='stroke-dashoffset 1.2s ease'; 
+    if(arc) arc.style.strokeDashoffset=offset;
+    animateNumber('result-num',0,score.total,1000);
+    // Animasi bar breakdown
+    document.querySelectorAll('.bd-bar').forEach((bar,i)=>{
+      const w=bar.style.width;
+      bar.style.width='0%';
+      setTimeout(()=>{bar.style.width=w;},200+i*100);
+    });
+  },100);
+}
+
+function animateNumber(elId,from,to,dur){
+  const el=$(elId); if(!el)return;
+  const start=performance.now();
+  function tick(now){
+    const p=Math.min((now-start)/dur,1);
+    const ease=1-Math.pow(1-p,3);
+    el.textContent=Math.round(from+(to-from)*ease);
+    if(p<1) requestAnimationFrame(tick);
+  }
+  requestAnimationFrame(tick);
+}
+
+/* ============================== DASHBOARD ============================== */
+function renderDashboard(){
+  showView('view-dashboard');
+  const ids=Object.keys(S.scores);
+  const colors={kognitif:'var(--amber)',fokus:'var(--teal)',problem:'var(--orange)',ei:'var(--pink)'};
+  const labels={kognitif:'Kognitif',fokus:'Fokus',problem:'Problem Solving',ei:'Kecerdasan Emosional'};
+
+  let cardsHtml='';
+  ids.forEach(id=>{
+    const s=S.scores[id];
+    cardsHtml+=`<div class="dash-card"><div class="dc-label">${labels[id]}</div><div class="dc-score" style="color:${colors[id]}">${s.total}</div><div class="dc-bar"><div class="dc-bar-fill" style="width:0%;background:${colors[id]}" data-w="${s.total}%"></div></div></div>`;
+  });
+
+  const avg=Math.round(ids.reduce((a,id)=>a+S.scores[id].total,0)/ids.length);
+  const g=getGrade(avg);
+
+  let assessment='';
+  if(avg>=80) assessment=`<strong>Profil: Pemikir Unggul.</strong> Kamu menunjukkan kemampuan kognitif yang sangat kuat di hampir semua area. Kemampuanmu dalam mengenali pola, berpikir logis, dan mempertahankan fokus berada di level tinggi. Pertahankan dengan rutin menantang diri pada masalah yang semakin kompleks.`;
+  else if(avg>=60) assessment=`<strong>Profil: Pemikir Adaptif.</strong> Kamu memiliki kekuatan yang jelas di beberapa area dan kemampuan adaptif yang baik. Identifikasi area dengan skor lebih rendah dan berikan latihan khusus — misalnya puzzle logika untuk problem solving, atau meditasi untuk fokus.`;
+  else if(avg>=40) assessment=`<strong>Profil: Pengembang Potensial.</strong> Kamu memiliki fondasi yang solid dengan ruang pertumbuhan yang signifikan. Fokus pada satu area sekaligus — mulai dari yang paling menarik bagimu. Kecerdasan bukan bakat tetap, melainkan otot yang bisa dilatih.`;
+  else assessment=`<strong>Profil: Pemula yang Berpotensi.</strong> Setiap ahli dulunya pemula. Skor ini bukan penentu kemampuanmu, melainkan titik awal. Coba ulangi tes setelah berlatih — kamu akan melihat peningkatan yang nyata. Saran: mulai dari tes kognitif dasar dan bangun secara bertahap.`;
+
+  $('view-dashboard').innerHTML=`
+    <div style="margin-bottom:8px"><button class="btn btn-ghost" onclick="goHome()" style="padding:8px 14px;font-size:13px"><i class="fa-solid fa-arrow-left"></i> Kembali</button></div>
+    <h2 class="dash-title">Profil Kognitif</h2>
+    <p class="dash-sub">Berdasarkan ${ids.length} tes yang telah diselesaikan</p>
+    <div class="dash-grid">${cardsHtml}</div>
+    <div class="radar-wrap"><canvas id="radar-canvas" width="300" height="300"></canvas></div>
+    <div class="dash-assessment">${assessment}</div>
+    <div class="dash-actions">
+      <button class="btn btn-ghost" onclick="goHome()"><i class="fa-solid fa-rotate-right"></i> Ulangi Semua</button>
+    </div>`;
+
+  // Animasi bar
+  setTimeout(()=>{
+    document.querySelectorAll('.dc-bar-fill').forEach((bar,i)=>{
+      setTimeout(()=>{bar.style.width=bar.dataset.w;},200+i*150);
+    });
+    drawRadar();
+  },200);
+}
+
+/* ============================== RADAR CHART ============================== */
+function drawRadar(){
+  const canvas=$('radar-canvas');
+  if(!canvas)return;
+  const ctx=canvas.getContext('2d');
+  const W=300,H=300,cx=W/2,cy=H/2,R=110;
+  const ids=Object.keys(S.scores);
+  const n=ids.length;
+  if(n<2)return;
+
+  const labels={kognitif:'Kognitif',fokus:'Fokus',problem:'Problem\nSolving',ei:'Kecerdasan\nEmosional'};
+  const colors={kognitif:'#f59e0b',fokus:'#14b8a6',problem:'#f97316',ei:'#ec4899'};
+
+  const angleStep=(Math.PI*2)/n;
+  function getPoint(i,r){
+    const a=-Math.PI/2+i*angleStep;
+    return {x:cx+r*Math.cos(a), y:cy+r*Math.sin(a)};
+  }
+
+  ctx.clearRect(0,0,W,H);
+
+  // Grid
+  for(let ring=1;ring<=4;ring++){
+    const r=R*(ring/4);
+    ctx.beginPath();
+    for(let i=0;i<=n;i++){
+      const p=getPoint(i%n,r);
+      i===0?ctx.moveTo(p.x,p.y):ctx.lineTo(p.x,p.y);
+    }
+    ctx.closePath();
+    ctx.strokeStyle='rgba(255,255,255,.06)';
+    ctx.lineWidth=1;
+    ctx.stroke();
+  }
+
+  // Axis lines
+  for(let i=0;i<n;i++){
+    const p=getPoint(i,R);
+    ctx.beginPath();ctx.moveTo(cx,cy);ctx.lineTo(p.x,p.y);
+    ctx.strokeStyle='rgba(255,255,255,.08)';ctx.stroke();
+  }
+
+  // Data polygon
+  ctx.beginPath();
+  ids.forEach((id,i)=>{
+    const val=S.scores[id].total/100;
+    const p=getPoint(i,R*val);
+    i===0?ctx.moveTo(p.x,p.y):ctx.lineTo(p.x,p.y);
+  });
+  ctx.closePath();
+  ctx.fillStyle='rgba(245,158,11,.12)';
+  ctx.fill();
+  ctx.strokeStyle='#f59e0b';
+  ctx.lineWidth=2;
+  ctx.stroke();
+
+  // Data points + labels
+  ids.forEach((id,i)=>{
+    const val=S.scores[id].total/100;
+    const p=getPoint(i,R*val);
+    // Titik
+    ctx.beginPath();ctx.arc(p.x,p.y,5,0,Math.PI*2);
+    ctx.fillStyle=colors[id];ctx.fill();
+    ctx.strokeStyle='#090909';ctx.lineWidth=2;ctx.stroke();
+    // Label
+    const lp=getPoint(i,R+24);
+    ctx.fillStyle='#a3a3a3';
+    ctx.font='11px "DM Sans"';
+    ctx.textAlign='center';
+    ctx.textBaseline='middle';
+    const lines=(labels[id]||id).split('\n');
+    lines.forEach((line,li)=>{
+      ctx.fillText(line,lp.x,lp.y+li*14-(lines.length-1)*7);
+    });
+  });
+}
+
+/* ============================== INIT ============================== */
+function init(){
+  renderHome();
+  // Keyboard support untuk test cards
+  document.addEventListener('keydown',e=>{
+    if(e.key==='Enter'&&document.activeElement.classList.contains('test-card')){
+      document.activeElement.click();
+    }
+  });
+}
+init();
+</script>
+</body>
+</html>
